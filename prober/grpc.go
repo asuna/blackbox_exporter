@@ -169,20 +169,35 @@ func ProbeGRPC(ctx context.Context, target string, module config.Module, registr
 	}
 
 	var opts []grpc.DialOption
-	target = targetHost + ":" + targetPort
+	target = net.JoinHostPort(ip.String(), targetPort)
 	if !module.GRPC.TLS {
 		logger.Debug("Dialing GRPC without TLS")
 		opts = append(opts, grpc.WithTransportCredentials(insecure.NewCredentials()))
 		if len(targetPort) == 0 {
-			target = targetHost + ":80"
+			target = net.JoinHostPort(ip.String(), "80")
 		}
 	} else {
 		creds := credentials.NewTLS(tlsConfig)
 		opts = append(opts, grpc.WithTransportCredentials(creds))
 		if len(targetPort) == 0 {
-			target = targetHost + ":443"
+			target = net.JoinHostPort(ip.String(), "443")
 		}
 	}
+
+	customDial := func(ctx context.Context, addr string) (net.Conn, error) {
+		network := "tcp4"
+		host, _, err := net.SplitHostPort(addr)
+		if err == nil {
+			ip := net.ParseIP(host)
+			if ip != nil && ip.To4() == nil {
+				network = "tcp6"
+			}
+		}
+
+		dialer := &net.Dialer{Control: dscpControl(module.GRPC.DSCP)}
+		return dialer.DialContext(ctx, network, addr)
+	}
+	opts = append(opts, grpc.WithContextDialer(customDial))
 
 	conn, err := grpc.NewClient(target, opts...)
 

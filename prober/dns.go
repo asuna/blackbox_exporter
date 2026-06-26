@@ -221,6 +221,8 @@ func ProbeDNS(ctx context.Context, target string, module config.Module, registry
 
 	client := new(dns.Client)
 	client.Net = dialProtocol
+	client.Dialer = &net.Dialer{}
+	client.Dialer.Control = dscpControl(module.DNS.DSCP)
 
 	if module.DNS.DNSOverTLS {
 		tlsConfig, err := pconfig.NewTLSConfig(&module.DNS.TLSConfig)
@@ -244,7 +246,6 @@ func ProbeDNS(ctx context.Context, target string, module config.Module, registry
 			return false
 		}
 		logger.Debug("Using local address", "srcIP", srcIP)
-		client.Dialer = &net.Dialer{}
 		if module.DNS.TransportProtocol == "tcp" {
 			client.Dialer.LocalAddr = &net.TCPAddr{IP: srcIP}
 		} else {

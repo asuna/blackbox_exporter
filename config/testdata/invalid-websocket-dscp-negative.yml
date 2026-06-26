@@ -1,0 +1,5 @@
+modules:
+  websocket_dscp_negative:
+    prober: websocket
+    websocket:
+      dscp: -1

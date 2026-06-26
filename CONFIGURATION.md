@@ -204,6 +204,12 @@ then a single address is selected to test, using the following logic:
   [ preferred_ip_protocol: <string> | default = "ip6" ]
   [ ip_protocol_fallback: <boolean> | default = true ]
 
+  # The DSCP (Differentiated Services Code Point) value to set on outgoing packets.
+  # Must be in the range [0, 63]. A value of 0 means DSCP is not set.
+  # For HTTP probes using a proxy, DSCP is applied to the proxy connection.
+  # DSCP is not supported for HTTP/3 probes.
+  [ dscp: <int> | default = 0 ]
+
   # The body of the HTTP request used in probe.
   [ body: <string> ]
 
@@ -228,6 +234,10 @@ regexp: <regex>,
 # The IP protocol of the TCP probe (ip4, ip6).
 [ preferred_ip_protocol: <string> | default = "ip6" ]
 [ ip_protocol_fallback: <boolean | default = true> ]
+
+# The DSCP (Differentiated Services Code Point) value to set on outgoing packets.
+# Must be in the range [0, 63]. A value of 0 means DSCP is not set.
+[ dscp: <int> | default = 0 ]
 
 # The source IP address.
 [ source_ip_address: <string> ]
@@ -290,6 +300,11 @@ query_response:
 tls_config:
   [ <tls_config> ]
 
+# The DSCP (Differentiated Services Code Point) value to set on outgoing packets.
+# Must be in the range [0, 63]. A value of 0 means DSCP is not set.
+# Note: DSCP has no effect on unix domain sockets.
+[ dscp: <int> | default = 0 ]
+
 ```
 
 ### `<dns_probe>`
@@ -299,6 +314,10 @@ tls_config:
 # The IP protocol of the DNS probe (ip4, ip6).
 [ preferred_ip_protocol: <string> | default = "ip6" ]
 [ ip_protocol_fallback: <boolean | default = true> ]
+
+# The DSCP (Differentiated Services Code Point) value to set on outgoing packets.
+# Must be in the range [0, 63]. A value of 0 means DSCP is not set.
+[ dscp: <int> | default = 0 ]
 
 # The source IP address.
 [ source_ip_address: <string> ]
@@ -376,6 +395,10 @@ validate_additional_rrs:
 [ preferred_ip_protocol: <string> | default = "ip6" ]
 [ ip_protocol_fallback: <boolean | default = true> ]
 
+# The DSCP (Differentiated Services Code Point) value to set on outgoing packets.
+# Must be in the range [0, 63]. A value of 0 means DSCP is not set.
+[ dscp: <int> | default = 0 ]
+
 # The source IP address.
 [ source_ip_address: <string> ]
 
@@ -401,7 +424,11 @@ validate_additional_rrs:
 
 # The IP protocol of the gRPC probe (ip4, ip6).
 [ preferred_ip_protocol: <string> | default = "ip6"]
-[ ip_protocol_fallback: <boolean> | default = true ]
+[ ip_protocol_fallback: <boolean | default = true> ]
+
+# The DSCP (Differentiated Services Code Point) value to set on outgoing packets.
+# Must be in the range [0, 63]. A value of 0 means DSCP is not set.
+[ dscp: <int> | default = 0 ]
 
 # gRPC client metadata
 metadata:
@@ -449,7 +476,11 @@ query_response:
   # Fallback to the other IP protocol if the `preferred_ip_protocol` fails.
   [ ip_protocol_fallback: <boolean> | default = true ]
 
-```
+  # The DSCP (Differentiated Services Code Point) value to set on outgoing packets.
+  # Must be in the range [0, 63]. A value of 0 means DSCP is not set.
+  [ dscp: <int> | default = 0 ]
+
+  ```
 
 ### `<http_client_config>`
 

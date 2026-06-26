@@ -1,0 +1,5 @@
+modules:
+  websocket_dscp_overflow:
+    prober: websocket
+    websocket:
+      dscp: 64

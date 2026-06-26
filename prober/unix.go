@@ -30,6 +30,7 @@ import (
 
 func dialUnix(ctx context.Context, target string, module config.Module, registry *prometheus.Registry, logger *slog.Logger) (net.Conn, error) {
 	dialer := &net.Dialer{}
+	dialer.Control = dscpControl(module.Unix.DSCP)
 
 	var conn net.Conn
 	var err error

@@ -1,0 +1,6 @@
+modules:
+  dns_dscp_negative:
+    prober: dns
+    dns:
+      query_name: "example.com"
+      dscp: -1

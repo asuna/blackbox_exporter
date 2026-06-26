@@ -128,6 +128,62 @@ func TestLoadBadConfigs(t *testing.T) {
 			input: "testdata/invalid-http-body-config.yml",
 			want:  `error parsing config file: setting body and body_file both are not allowed`,
 		},
+		{
+			input: "testdata/invalid-http-dscp-negative.yml",
+			want:  `error parsing config file: "dscp" cannot be negative`,
+		},
+		{
+			input: "testdata/invalid-http-dscp-overflow.yml",
+			want:  `error parsing config file: "dscp" cannot exceed 63`,
+		},
+		{
+			input: "testdata/invalid-tcp-dscp-negative.yml",
+			want:  `error parsing config file: "dscp" cannot be negative`,
+		},
+		{
+			input: "testdata/invalid-tcp-dscp-overflow.yml",
+			want:  `error parsing config file: "dscp" cannot exceed 63`,
+		},
+		{
+			input: "testdata/invalid-icmp-dscp-negative.yml",
+			want:  `error parsing config file: "dscp" cannot be negative`,
+		},
+		{
+			input: "testdata/invalid-icmp-dscp-overflow.yml",
+			want:  `error parsing config file: "dscp" cannot exceed 63`,
+		},
+		{
+			input: "testdata/invalid-dns-dscp-negative.yml",
+			want:  `error parsing config file: "dscp" cannot be negative`,
+		},
+		{
+			input: "testdata/invalid-dns-dscp-overflow.yml",
+			want:  `error parsing config file: "dscp" cannot exceed 63`,
+		},
+		{
+			input: "testdata/invalid-grpc-dscp-negative.yml",
+			want:  `error parsing config file: "dscp" cannot be negative`,
+		},
+		{
+			input: "testdata/invalid-grpc-dscp-overflow.yml",
+			want:  `error parsing config file: "dscp" cannot exceed 63`,
+		},
+		{
+			input: "testdata/invalid-unix-dscp-negative.yml",
+			want:  `error parsing config file: "dscp" cannot be negative`,
+		},
+		{
+			input: "testdata/invalid-unix-dscp-overflow.yml",
+			want:  `error parsing config file: "dscp" cannot exceed 63`,
+		},
+		{
+			input: "testdata/invalid-websocket-dscp-negative.yml",
+			want:  `error parsing config file: "dscp" cannot be negative`,
+		},
+		{
+			input: "testdata/invalid-websocket-dscp-overflow.yml",
+			want:  `error parsing config file: "dscp" cannot exceed 63`,
+		},
 	}
 	for _, test := range tests {
 		t.Run(test.input, func(t *testing.T) {

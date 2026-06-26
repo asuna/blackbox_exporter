@@ -115,6 +115,8 @@ modules:
   tcp_connect_example:
     prober: tcp
     timeout: 5s
+    tcp:
+      dscp: 46
   imap_starttls:
     prober: tcp
     timeout: 5s
@@ -184,6 +186,7 @@ modules:
     icmp:
       preferred_ip_protocol: "ip4"
       source_ip_address: "127.0.0.1"
+      dscp: 46
   dns_udp_example:
     prober: dns
     timeout: 5s

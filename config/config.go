@@ -310,6 +310,7 @@ type HTTPProbe struct {
 	ValidHTTPVersions            []string                `yaml:"valid_http_versions,omitempty" json:"valid_http_versions,omitempty"`
 	IPProtocol                   string                  `yaml:"preferred_ip_protocol,omitempty" json:"preferred_ip_protocol,omitempty"`
 	IPProtocolFallback           bool                    `yaml:"ip_protocol_fallback,omitempty" json:"ip_protocol_fallback,omitempty"`
+	DSCP                         int                     `yaml:"dscp,omitempty" json:"dscp,omitempty"`
 	SkipResolvePhaseWithProxy    bool                    `yaml:"skip_resolve_phase_with_proxy,omitempty" json:"skip_resolve_phase_with_proxy,omitempty"`
 	NoFollowRedirects            *bool                   `yaml:"no_follow_redirects,omitempty" json:"no_follow_redirects,omitempty"`
 	FailIfSSL                    bool                    `yaml:"fail_if_ssl,omitempty" json:"fail_if_ssl,omitempty"`
@@ -335,6 +336,7 @@ type GRPCProbe struct {
 	TLS                 bool             `yaml:"tls,omitempty" json:"tls,omitempty"`
 	TLSConfig           config.TLSConfig `yaml:"tls_config,omitempty" json:"tls_config,omitempty"`
 	IPProtocolFallback  bool             `yaml:"ip_protocol_fallback,omitempty" json:"ip_protocol_fallback,omitempty"`
+	DSCP                int              `yaml:"dscp,omitempty" json:"dscp,omitempty"`
 	PreferredIPProtocol string           `yaml:"preferred_ip_protocol,omitempty" json:"preferred_ip_protocol,omitempty"`
 	Metadata            metadata.MD      `yaml:"metadata,omitempty" json:"metadata,omitempty"`
 }
@@ -361,6 +363,7 @@ type QueryResponse struct {
 type TCPProbe struct {
 	IPProtocol         string           `yaml:"preferred_ip_protocol,omitempty" json:"preferred_ip_protocol,omitempty"`
 	IPProtocolFallback bool             `yaml:"ip_protocol_fallback,omitempty" json:"ip_protocol_fallback,omitempty"`
+	DSCP               int              `yaml:"dscp,omitempty" json:"dscp,omitempty"`
 	SourceIPAddress    string           `yaml:"source_ip_address,omitempty" json:"source_ip_address,omitempty"`
 	QueryResponse      []QueryResponse  `yaml:"query_response,omitempty" json:"query_response,omitempty"`
 	TLS                bool             `yaml:"tls,omitempty" json:"tls,omitempty"`
@@ -370,12 +373,14 @@ type TCPProbe struct {
 type UnixProbe struct {
 	QueryResponse []QueryResponse  `yaml:"query_response,omitempty" json:"query_response,omitempty"`
 	TLS           bool             `yaml:"tls,omitempty" json:"tls,omitempty"`
+	DSCP          int              `yaml:"dscp,omitempty" json:"dscp,omitempty"`
 	TLSConfig     config.TLSConfig `yaml:"tls_config,omitempty" json:"tls_config,omitempty"`
 }
 
 type ICMPProbe struct {
 	IPProtocol         string `yaml:"preferred_ip_protocol,omitempty" json:"preferred_ip_protocol,omitempty"` // Defaults to "ip6".
 	IPProtocolFallback bool   `yaml:"ip_protocol_fallback,omitempty" json:"ip_protocol_fallback,omitempty"`
+	DSCP               int    `yaml:"dscp,omitempty" json:"dscp,omitempty"`
 	SourceIPAddress    string `yaml:"source_ip_address,omitempty" json:"source_ip_address,omitempty"`
 	PayloadSize        int    `yaml:"payload_size,omitempty" json:"payload_size,omitempty"`
 	DontFragment       bool   `yaml:"dont_fragment,omitempty" json:"dont_fragment,omitempty"`
@@ -385,6 +390,7 @@ type ICMPProbe struct {
 type DNSProbe struct {
 	IPProtocol         string           `yaml:"preferred_ip_protocol,omitempty" json:"preferred_ip_protocol,omitempty"`
 	IPProtocolFallback bool             `yaml:"ip_protocol_fallback,omitempty" json:"ip_protocol_fallback,omitempty"`
+	DSCP               int              `yaml:"dscp,omitempty" json:"dscp,omitempty"`
 	DNSOverTLS         bool             `yaml:"dns_over_tls,omitempty" json:"dns_over_tls,omitempty"`
 	TLSConfig          config.TLSConfig `yaml:"tls_config,omitempty" json:"tls_config,omitempty"`
 	SourceIPAddress    string           `yaml:"source_ip_address,omitempty" json:"source_ip_address,omitempty"`
@@ -412,6 +418,7 @@ type WebsocketProbe struct {
 	QueryResponse      []QueryResponse         `yaml:"query_response,omitempty" json:"query_response,omitempty"`
 	IPProtocol         string                  `yaml:"preferred_ip_protocol,omitempty" json:"preferred_ip_protocol,omitempty"`
 	IPProtocolFallback bool                    `yaml:"ip_protocol_fallback,omitempty" json:"ip_protocol_fallback,omitempty"`
+	DSCP               int                     `yaml:"dscp,omitempty" json:"dscp,omitempty"`
 }
 
 // UnmarshalYAML implements the yaml.Unmarshaler interface.
@@ -446,6 +453,10 @@ func (s *HTTPProbe) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	*s = DefaultHTTPProbe
 	type plain HTTPProbe
 	if err := unmarshal((*plain)(s)); err != nil {
+		return err
+	}
+
+	if err := validateDSCP(s.DSCP); err != nil {
 		return err
 	}
 
@@ -505,11 +516,25 @@ func (s *HTTPProbe) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	return nil
 }
 
+func validateDSCP(dscp int) error {
+	if dscp < 0 {
+		return errors.New("\"dscp\" cannot be negative")
+	}
+	if dscp > 63 {
+		return errors.New("\"dscp\" cannot exceed 63")
+	}
+	return nil
+}
+
 // UnmarshalYAML implements the yaml.Unmarshaler interface.
 func (s *GRPCProbe) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	*s = DefaultGRPCProbe
 	type plain GRPCProbe
 	if err := unmarshal((*plain)(s)); err != nil {
+		return err
+	}
+
+	if err := validateDSCP(s.DSCP); err != nil {
 		return err
 	}
 	return nil
@@ -520,6 +545,10 @@ func (s *DNSProbe) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	*s = DefaultDNSProbe
 	type plain DNSProbe
 	if err := unmarshal((*plain)(s)); err != nil {
+		return err
+	}
+
+	if err := validateDSCP(s.DSCP); err != nil {
 		return err
 	}
 	if s.QueryName == "" {
@@ -546,6 +575,10 @@ func (s *TCPProbe) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	if err := unmarshal((*plain)(s)); err != nil {
 		return err
 	}
+
+	if err := validateDSCP(s.DSCP); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -554,6 +587,10 @@ func (s *UnixProbe) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	*s = DefaultUnixProbe
 	type plain UnixProbe
 	if err := unmarshal((*plain)(s)); err != nil {
+		return err
+	}
+
+	if err := validateDSCP(s.DSCP); err != nil {
 		return err
 	}
 	return nil
@@ -573,6 +610,10 @@ func (s *ICMPProbe) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	*s = DefaultICMPProbe
 	type plain ICMPProbe
 	if err := unmarshal((*plain)(s)); err != nil {
+		return err
+	}
+
+	if err := validateDSCP(s.DSCP); err != nil {
 		return err
 	}
 
@@ -624,6 +665,10 @@ func (s *WebsocketProbe) UnmarshalYAML(unmarshal func(interface{}) error) error 
 	*s = DefaultWebsocketProbe
 	type plain WebsocketProbe
 	if err := unmarshal((*plain)(s)); err != nil {
+		return err
+	}
+
+	if err := validateDSCP(s.DSCP); err != nil {
 		return err
 	}
 

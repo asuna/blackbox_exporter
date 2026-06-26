@@ -19,9 +19,12 @@ import (
 	"log/slog"
 	"math/rand"
 	"net"
+	"reflect"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
+	"unsafe"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"golang.org/x/net/icmp"
@@ -56,6 +59,25 @@ func getICMPSequence() uint16 {
 	defer icmpSequenceMutex.Unlock()
 	icmpSequence++
 	return icmpSequence
+}
+
+func newICMPPacketConn(pc net.PacketConn, network string) *icmp.PacketConn {
+	icmpConn := &icmp.PacketConn{}
+	v := reflect.ValueOf(icmpConn).Elem()
+	setUnexportedField(v.FieldByName("c"), pc)
+
+	switch {
+	case strings.Contains(network, "4"):
+		setUnexportedField(v.FieldByName("p4"), ipv4.NewPacketConn(pc))
+	case strings.Contains(network, "6"):
+		setUnexportedField(v.FieldByName("p6"), ipv6.NewPacketConn(pc))
+	}
+
+	return icmpConn
+}
+
+func setUnexportedField(field reflect.Value, value any) {
+	reflect.NewAt(field.Type(), unsafe.Pointer(field.UnsafeAddr())).Elem().Set(reflect.ValueOf(value))
 }
 
 func ProbeICMP(ctx context.Context, target string, module config.Module, registry *prometheus.Registry, logger *slog.Logger) (success bool) {
@@ -116,20 +138,28 @@ func ProbeICMP(ctx context.Context, target string, module config.Module, registr
 
 		if tryUnprivileged {
 			// "udp" here means unprivileged -- not the protocol "udp".
-			icmpConn, err = icmp.ListenPacket("udp6", srcIP.String())
+			pc, err := net.ListenPacket("udp6", srcIP.String())
 			if err != nil {
 				logger.Debug("Unable to do unprivileged listen on socket, will attempt privileged", "err", err)
 			} else {
+				if err := setDSCPPacketConn(pc, module.ICMP.DSCP, "udp6"); err != nil {
+					logger.Error("Failed to set DSCP on socket", "network", "udp6", "err", err)
+				}
+				icmpConn = newICMPPacketConn(pc, "udp6")
 				privileged = false
 			}
 		}
 
 		if privileged {
-			icmpConn, err = icmp.ListenPacket("ip6:ipv6-icmp", srcIP.String())
+			pc, err := net.ListenPacket("ip6:ipv6-icmp", srcIP.String())
 			if err != nil {
 				logger.Error("Error listening to socket", "err", err)
 				return
 			}
+			if err := setDSCPPacketConn(pc, module.ICMP.DSCP, "ip6:ipv6-icmp"); err != nil {
+				logger.Error("Failed to set DSCP on socket", "network", "ip6:ipv6-icmp", "err", err)
+			}
+			icmpConn = newICMPPacketConn(pc, "ip6:ipv6-icmp")
 		}
 		defer icmpConn.Close()
 
@@ -155,6 +185,10 @@ func ProbeICMP(ctx context.Context, target string, module config.Module, registr
 			}
 			defer netConn.Close()
 
+			if err := setDSCPPacketConn(netConn, module.ICMP.DSCP, "ip4:icmp"); err != nil {
+				logger.Error("Failed to set DSCP on socket", "network", "ip4:icmp", "err", err)
+			}
+
 			v4RawConn, err = ipv4.NewRawConn(netConn)
 			if err != nil {
 				logger.Error("Error creating raw connection", "err", err)
@@ -168,20 +202,28 @@ func ProbeICMP(ctx context.Context, target string, module config.Module, registr
 			}
 		} else {
 			if tryUnprivileged {
-				icmpConn, err = icmp.ListenPacket("udp4", srcIP.String())
+				pc, err := net.ListenPacket("udp4", srcIP.String())
 				if err != nil {
 					logger.Debug("Unable to do unprivileged listen on socket, will attempt privileged", "err", err)
 				} else {
+					if err := setDSCPPacketConn(pc, module.ICMP.DSCP, "udp4"); err != nil {
+						logger.Error("Failed to set DSCP on socket", "network", "udp4", "err", err)
+					}
+					icmpConn = newICMPPacketConn(pc, "udp4")
 					privileged = false
 				}
 			}
 
 			if privileged {
-				icmpConn, err = icmp.ListenPacket("ip4:icmp", srcIP.String())
+				pc, err := net.ListenPacket("ip4:icmp", srcIP.String())
 				if err != nil {
 					logger.Error("Error listening to socket", "err", err)
 					return
 				}
+				if err := setDSCPPacketConn(pc, module.ICMP.DSCP, "ip4:icmp"); err != nil {
+					logger.Error("Failed to set DSCP on socket", "network", "ip4:icmp", "err", err)
+				}
+				icmpConn = newICMPPacketConn(pc, "ip4:icmp")
 			}
 			defer icmpConn.Close()
 

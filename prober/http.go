@@ -430,6 +430,10 @@ func ProbeHTTP(ctx context.Context, target string, module config.Module, registr
 	}
 	var client *http.Client
 	var noServerName http.RoundTripper
+	customDial := func(ctx context.Context, network, addr string) (net.Conn, error) {
+		dialer := &net.Dialer{Control: dscpControl(module.HTTP.DSCP)}
+		return dialer.DialContext(ctx, network, addr)
+	}
 
 	if httpConfig.UseHTTP3 {
 		// For HTTP/3, create TLS config from httpClientConfig but ensure TLS 1.3
@@ -457,7 +461,7 @@ func ProbeHTTP(ctx context.Context, target string, module config.Module, registr
 
 	} else {
 		// For standard HTTP/HTTPS, create client from config
-		client, err = pconfig.NewClientFromConfig(httpClientConfig, "http_probe", pconfig.WithKeepAlivesDisabled())
+		client, err = pconfig.NewClientFromConfig(httpClientConfig, "http_probe", pconfig.WithKeepAlivesDisabled(), pconfig.WithDialContextFunc(customDial))
 		if err != nil {
 			logger.Error("Error generating HTTP client", "err", err)
 			return false
@@ -468,7 +472,7 @@ func ProbeHTTP(ctx context.Context, target string, module config.Module, registr
 		serverNamelessConfig := httpClientConfig
 		serverNamelessConfig.TLSConfig.ServerName = ""
 
-		noServerName, err = pconfig.NewRoundTripperFromConfig(serverNamelessConfig, "http_probe", pconfig.WithKeepAlivesDisabled())
+		noServerName, err = pconfig.NewRoundTripperFromConfig(serverNamelessConfig, "http_probe", pconfig.WithKeepAlivesDisabled(), pconfig.WithDialContextFunc(customDial))
 		if err != nil {
 			logger.Error("Error generating HTTP client without ServerName", "err", err)
 			return false

@@ -1,0 +1,5 @@
+modules:
+  http:
+    prober: http
+    http:
+      dscp: -1

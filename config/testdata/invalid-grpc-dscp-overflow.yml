@@ -1,0 +1,5 @@
+modules:
+  grpc_dscp_overflow:
+    prober: grpc
+    grpc:
+      dscp: 64

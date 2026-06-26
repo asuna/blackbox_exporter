@@ -1,0 +1,6 @@
+modules:
+  dns_dscp_overflow:
+    prober: dns
+    dns:
+      query_name: "example.com"
+      dscp: 64

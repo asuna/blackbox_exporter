@@ -1,0 +1,5 @@
+modules:
+  unix_dscp_negative:
+    prober: unix
+    unix:
+      dscp: -1
